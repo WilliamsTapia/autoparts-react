@@ -37,13 +37,18 @@ Necesitas Java 17 o superior y Node.js con npm.
 
 4. Cuentas de prueba.
 
-   Francisco Ancamil   fr.ancamil@duoc.cl
-   Felipe Arce         fe.arcep@duoc.cl
-   Williams Tapia      wil.tapia@duoc.cl
-   Contraseña para los tres clientes: AutoPartsCliente2026
-   Administrador: admin@duoc.cl / AutoPartsDemo2026
+   Administrador  admin@duoc.cl           AutoPartsDemo2026
+   Vendedor       fr.ancamil@duoc.cl      AutoPartsVendedor2026  (Francisco Ancamil)
+   Vendedor       fe.arcep@duoc.cl        AutoPartsVendedor2026  (Felipe Arce)
+   Cliente        wil.tapia@duoc.cl       AutoPartsCliente2026   (Williams Tapia)
+   Clientes demo  camila.rojas@gmail.com, diego.munoz@gmail.com,
+                  valentina.soto@gmail.com (AutoPartsCliente2026)
 
-   Las cuentas ya están en autoparts-backend/db/autoparts.mv.db.
+   El perfil local (iniciar-local.cmd) crea estas cuentas al arrancar,
+   junto con 16 compras de varios productos repartidas en los últimos
+   cinco meses, para que Reportes muestre datos desde el inicio.
+   Si una cuenta ya existía, solo se ajusta su rol. Las compras se crean
+   una sola vez (cuando Williams todavía no tiene compras).
    Si H2 muestra el error 90020, otra instancia está usando ese archivo.
    Detén esa instancia antes de abrir otro backend con la misma base.
 
