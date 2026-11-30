@@ -39,7 +39,6 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "test:karma": "karma start karma.conf.js --single-run",
-    "test:karma:jsdom": "karma start karma.conf.js --single-run --browsers jsdom",
     "test:all": "react-scripts test --watchAll=false && karma start karma.conf.js --single-run",
     "eject": "react-scripts eject"
   },
