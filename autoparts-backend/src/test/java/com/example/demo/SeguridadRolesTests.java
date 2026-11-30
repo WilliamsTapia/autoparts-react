@@ -1,16 +1,22 @@
 package com.example.demo;
 
 import com.example.demo.dto.AuthResponse;
+import com.example.demo.model.AppRole;
+import com.example.demo.service.JwtService;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,6 +45,7 @@ class SeguridadRolesTests {
     record Boleta(long id, String estado, long total, java.util.List<Detalle> items) {}
 
     @LocalServerPort int port;
+    @Autowired JwtService jwtService;
 
     RestClient api;
     String admin;
@@ -135,6 +142,33 @@ class SeguridadRolesTests {
         assertEquals(403, enviar(HttpMethod.GET, "/usuarios", cliente, null));
         assertEquals(403, enviar(HttpMethod.POST, "/productos", cliente, "{}"));
         assertEquals(403, enviar(HttpMethod.DELETE, "/categorias/1", cliente, null));
+    }
+
+    @Test
+    void unTokenVigenteSeRenuevaYElNuevoTokenFunciona() {
+        var renovado = api.post().uri("/auth/refresh").header("Authorization", "Bearer " + cliente)
+                .retrieve().body(AuthResponse.class);
+
+        assertNotNull(renovado);
+        assertNotNull(renovado.accessToken());
+        assertEquals("CLIENTE", renovado.role());
+        assertTrue(renovado.expiresAt().isAfter(Instant.now()));
+        assertEquals(200, enviar(HttpMethod.GET, "/ordenes/mias", renovado.accessToken(), null));
+    }
+
+    @Test
+    void sinTokenOConTokenInvalidoNoSeRenueva() {
+        assertEquals(401, enviar(HttpMethod.POST, "/auth/refresh", null, null));
+        assertEquals(401, enviar(HttpMethod.POST, "/auth/refresh", "token.falso.invalido", null));
+    }
+
+    @Test
+    void laRenovacionNoExtiendeLaSesionMasAllaDelMaximo() {
+        String antiguo = jwtService.createToken("cliente@duoc.cl", AppRole.CLIENTE,
+                Instant.now().minus(Duration.ofHours(9))).accessToken();
+
+        assertEquals(200, enviar(HttpMethod.GET, "/ordenes/mias", antiguo, null));
+        assertEquals(401, enviar(HttpMethod.POST, "/auth/refresh", antiguo, null));
     }
 
     @Test

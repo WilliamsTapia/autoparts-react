@@ -99,6 +99,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/*").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/v1/ordenes").hasAnyAuthority("SCOPE_ADMIN", "SCOPE_CLIENTE")
                     .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").authenticated()
                     .requestMatchers("/api/v1/productos/**", "/api/v1/categorias/**", "/api/v1/usuarios/**")
                         .hasAuthority("SCOPE_ADMIN")
                     .anyRequest().denyAll())

@@ -54,6 +54,7 @@ Hibernate crea las tablas y el inicializador carga los nueve repuestos originale
 - Registra un cliente desde la tienda. El servidor asigna su rol.
 - Inicia sesión con el administrador inicial. Crea al vendedor en Usuarios y selecciona su rol.
 - En Swagger, ejecuta `POST /api/v1/auth/login` con `username` y `password`. Copia `accessToken` en **Authorize**. La API valida el JWT y los permisos en cada operación protegida.
+- El token vence en 1 hora (`app.jwt.expiration`). `POST /api/v1/auth/refresh` recibe un token vigente y entrega uno nuevo. La renovación conserva la hora del inicio de sesión y deja de funcionar 8 horas después (`app.jwt.sesion-maxima`); entonces hay que volver a iniciar sesión. Si el administrador cambia el rol de un usuario, sus tokens anteriores dejan de ser válidos.
 - La orden de compra usa los precios y el stock del servidor. El estado Pagado representa la simulación académica. Las órdenes de un cliente solo están disponibles para ese cliente y los roles internos autorizados.
 
 ## Pruebas

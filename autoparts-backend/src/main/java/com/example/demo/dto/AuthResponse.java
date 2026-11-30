@@ -14,7 +14,8 @@ public record AuthResponse(
         @Schema(description = "Fecha y hora de expiración del token en formato UTC", example = "2026-11-26T02:00:00Z")
         Instant expiresAt,
 
-        @Schema(description = "Rol asignado al usuario autenticado", example = "ROLE_USER")
+        @Schema(description = "Rol asignado al usuario autenticado", example = "CLIENTE",
+                allowableValues = {"ADMIN", "VENDEDOR", "CLIENTE"})
         String role
 ) {
 }
