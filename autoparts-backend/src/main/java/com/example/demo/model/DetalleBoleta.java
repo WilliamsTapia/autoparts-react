@@ -10,7 +10,7 @@ import lombok.Setter;
 /**
  * DETALLE_BOLETA del modelo propuesto: FK a boletas (boleta_id) y a productos
  * (producto_id). Conserva nombre y precio aplicado al momento de la compra.
- * El JSON mantiene {id (del producto), nombre, precio, cantidad}.
+ * El JSON mantiene {id (del producto), nombre, precio, cantidad, imagen}.
  */
 @Entity
 @Table(name = "detalles_boleta")
@@ -33,4 +33,8 @@ public class DetalleBoleta {
 
     @JsonProperty("id")
     public Long getProductoId() { return producto.getId(); }
+
+    /** Imagen actual del producto, para mostrarla en la boleta. */
+    @JsonProperty("imagen")
+    public String getImagen() { return producto.getImagen(); }
 }
