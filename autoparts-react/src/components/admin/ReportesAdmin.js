@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, ButtonGroup, Card, Col, Row, Table, ToggleButton } from "react-bootstrap";
+import { Badge, Button, ButtonGroup, Card, Col, Row, Table, ToggleButton } from "react-bootstrap";
 import useConsulta from "../../hooks/useConsulta";
 import EstadoConsulta from "../EstadoConsulta";
 import { productosDB, ordenesDB } from "../../services/AutoPartsService";
@@ -26,12 +26,35 @@ const montoCorto = (valor) => {
   return formatearPrecio(valor);
 };
 
+/** Descarga un CSV que Excel abre directo (separador ";" y UTF-8 con BOM para los acentos). */
+function descargarExcel(nombreArchivo, secciones) {
+  const celda = (valor) => {
+    const texto = String(valor ?? "");
+    return /[";\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+  };
+  const lineas = [];
+  for (const { titulo, encabezados, filas } of secciones) {
+    lineas.push(celda(titulo), encabezados.map(celda).join(";"));
+    filas.forEach((fila) => lineas.push(fila.map(celda).join(";")));
+    lineas.push("");
+  }
+  const archivo = new Blob(["\uFEFF" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const enlace = document.createElement("a");
+  const url = URL.createObjectURL(archivo);
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 const sumarEn = (mapa, clave, valor) => mapa.set(clave, (mapa.get(clave) || 0) + valor);
 const plural = (n, singular, varios) => `${n} ${n === 1 ? singular : varios}`;
 
 function Panel({ titulo, subtitulo, accion, children }) {
   return (
-    <Card as="section" className="p-3 shadow-sm h-100 border-0">
+    <Card as="section" className="p-3 shadow-sm h-100 border-0 bloque-reporte">
       <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
         <div>
           <h2 className="h6 mb-0">{titulo}</h2>
@@ -186,9 +209,39 @@ export default function ReportesAdmin() {
     ["Valor del inventario", montoCorto(valorInventario), plural(reposicion.length, "producto por reponer", "productos por reponer")],
   ];
   const formatoMedida = medida === "ingresos" ? montoCorto : (v) => `${v} un.`;
+  const nombrePeriodo = PERIODOS.find((p) => p.id === periodo).nombre;
+  const generado = new Date().toLocaleString("es-CL");
+
+  const exportarExcel = () => {
+    const fecha = new Date().toISOString().slice(0, 10);
+    descargarExcel(`reporte-autoparts-${fecha}.csv`, [
+      { titulo: `Reporte de ventas e inventario AutoParts CL (período: ${nombrePeriodo}, generado: ${generado})`,
+        encabezados: ["Indicador", "Valor"],
+        filas: [["Ingresos (CLP)", ingresos], ["Órdenes pagadas", pagadas.length], ["Ticket promedio (CLP)", ticket],
+          ["Unidades vendidas", unidades], ["Clientes compradores", clientes.size],
+          ["Pagos rechazados", rechazadas.length], ["Tasa de rechazo (%)", tasaRechazo],
+          ["Valor del inventario (CLP)", valorInventario]] },
+      { titulo: "Ingresos por mes (últimos 6 meses)", encabezados: ["Mes", "Órdenes pagadas", "Ingresos (CLP)"],
+        filas: meses.map((m) => [m.nombre, m.ordenes, m.valor]) },
+      { titulo: "Ingresos por categoría", encabezados: ["Categoría", "Ingresos (CLP)", "Participación"],
+        filas: categorias.map((c) => [c.nombre, c.valor, c.detalle]) },
+      { titulo: "Ingresos por región", encabezados: ["Región", "Ingresos (CLP)", "Participación"],
+        filas: regiones.map((r) => [r.nombre, r.valor, r.detalle]) },
+      { titulo: "Clientes con más compras", encabezados: ["Cliente", "Correo", "Órdenes", "Total (CLP)", "Última compra"],
+        filas: mejoresClientes.map((c) => [c.nombre, c.correo, c.ordenes, c.total,
+          c.ultima ? new Date(c.ultima).toLocaleDateString("es-CL") : ""]) },
+      { titulo: "Detalle por producto",
+        encabezados: ["Código", "Producto", "Categoría", "Vendidas", "Ingresos (CLP)", "Stock", "Umbral crítico", "Reponer"],
+        filas: productos.map((p) => [p.codigo, p.nombre, p.categoria, unidadesProducto.get(p.id) || 0,
+          ingresosProducto.get(p.id) || 0, p.stock, p.stockCritico, esStockCritico(p) ? p.stockCritico - p.stock + 1 : 0]) },
+    ]);
+  };
 
   return (
     <section>
+      <div className="solo-imprimir mb-3">
+        <strong>AutoParts CL</strong> · Período: {nombrePeriodo} · Generado: {generado}
+      </div>
       <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
         <div>
           <h1 className="h3 mb-1">Reportes de ventas e inventario</h1>
@@ -196,13 +249,17 @@ export default function ReportesAdmin() {
             Las ventas consideran solo órdenes pagadas. El gráfico mensual muestra siempre los últimos 6 meses.
           </p>
         </div>
-        <ButtonGroup aria-label="Período del reporte">
-          {PERIODOS.map((p) => (
-            <ToggleButton key={p.id} id={`periodo-${p.id}`} type="radio" name="periodo" size="sm"
-              variant="outline-dark" value={p.id} checked={periodo === p.id}
-              onChange={(e) => setPeriodo(e.currentTarget.value)}>{p.nombre}</ToggleButton>
-          ))}
-        </ButtonGroup>
+        <div className="d-flex flex-wrap gap-2 no-imprimir">
+          <ButtonGroup aria-label="Período del reporte">
+            {PERIODOS.map((p) => (
+              <ToggleButton key={p.id} id={`periodo-${p.id}`} type="radio" name="periodo" size="sm"
+                variant="outline-dark" value={p.id} checked={periodo === p.id}
+                onChange={(e) => setPeriodo(e.currentTarget.value)}>{p.nombre}</ToggleButton>
+            ))}
+          </ButtonGroup>
+          <Button size="sm" variant="success" onClick={exportarExcel}>Descargar Excel</Button>
+          <Button size="sm" variant="dark" onClick={() => window.print()}>Imprimir / PDF</Button>
+        </div>
       </div>
 
       <Row className="g-3 mb-4">
@@ -226,7 +283,7 @@ export default function ReportesAdmin() {
         <Col xl={5}>
           <Panel titulo="Productos más vendidos" subtitulo={medida === "ingresos" ? "Por ingresos" : "Por unidades"}
             accion={
-              <ButtonGroup size="sm" aria-label="Medida de productos">
+              <ButtonGroup size="sm" aria-label="Medida de productos" className="no-imprimir">
                 {[["ingresos", "$"], ["unidades", "Un."]].map(([id, texto]) => (
                   <ToggleButton key={id} id={`medida-${id}`} type="radio" name="medida" variant="outline-secondary"
                     value={id} checked={medida === id} onChange={(e) => setMedida(e.currentTarget.value)}>

@@ -127,6 +127,20 @@ footer a {
   text-decoration: none;
 }
 
+/* --- Reportes: exportar a PDF (Imprimir) --- */
+.solo-imprimir { display: none; }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff !important; }
+  .admin-sidebar, .no-imprimir { display: none !important; }
+  .solo-imprimir { display: block !important; font-size: .9rem; }
+  .admin-sidebar + div { padding: 0 !important; }
+  .card strong { white-space: nowrap; }
+  .bloque-reporte { break-inside: avoid; box-shadow: none !important; border: 1px solid #ddd !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
 /* --- Blog --- */
 .card-blog img {
   height: 200px;
