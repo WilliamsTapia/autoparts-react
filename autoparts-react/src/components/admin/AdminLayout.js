@@ -1,5 +1,6 @@
 import { NavLink, Outlet, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import SesionAviso from "./SesionAviso";
 
 /** Limita la navegación del panel según el rol de la sesión. */
 const AdminLayout = () => {
@@ -32,7 +33,7 @@ const AdminLayout = () => {
           <button className="btn btn-outline-light mt-3" onClick={cerrar}>Cerrar sesión</button>
         </nav>
       </aside>
-      <div className="flex-grow-1 p-4"><Outlet /></div>
+      <div className="flex-grow-1 p-4"><SesionAviso /><Outlet /></div>
     </div>
   );
 };
